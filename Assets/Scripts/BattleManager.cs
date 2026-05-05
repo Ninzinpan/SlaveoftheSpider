@@ -10,7 +10,9 @@ public enum BattleState
     PlayerTurn,      // プレイヤーがカードを選べる状態
     Targeting,       // カードを選んで、対象を選択中の状態（矢印が出ている）
     Busy,            // アニメーション中や処理中（操作不能）
-    EnemyTurn        // 敵のターン
+    EnemyTurn,        // 敵のターン
+    Won,
+    Lost
 }
 
 public class BattleManager : MonoBehaviour
@@ -32,6 +34,8 @@ public class BattleManager : MonoBehaviour
     {
         // 戦闘開始時はプレイヤーのターン
         currentState = BattleState.PlayerTurn;
+        deckManager.OnCardPlayed += OnCardClicked; // カードがプレイされたときのイベントを購読
+
     }
 
     private void Update()
@@ -45,6 +49,8 @@ public class BattleManager : MonoBehaviour
             {
                 Debug.Log("BattleManager: 右クリックが押されました。ターゲット選択がキャンセルされます.");
                 CancelTargeting();
+                currentState = BattleState.PlayerTurn;
+
             }
         }
     }
@@ -106,7 +112,11 @@ public class BattleManager : MonoBehaviour
         if (!isValid)
         {
             Debug.LogWarning($"ターゲット不一致: {targetType} に対して {targetObj.name} を選択しました");
+            Debug.Log($"ターゲット不一致: {targetType} に対して {targetObj.name} を選択しました");
+
             CancelTargeting();
+            currentState = BattleState.PlayerTurn;
+
             return;
         }
 
@@ -118,7 +128,6 @@ public class BattleManager : MonoBehaviour
     public void CancelTargeting()
     {
         selectedDisplay = null;
-        currentState = BattleState.PlayerTurn;
         
         Debug.Log("ターゲット選択キャンセル");
 if (targetingUI != null) targetingUI.Hide();
@@ -280,5 +289,40 @@ if (targetingUI != null) targetingUI.Hide();
         // (EnemyController側で管理しているなら不要だが、念のため再取得指示などがここに入りうる)
         
         Debug.Log("--- プレイヤーターン開始 ---");
+    }
+    public void CheckVictoryCondition()
+    {
+        // シーン上の全敵を取得
+        var allEnemies = FindObjectsByType<EnemyController>(FindObjectsSortMode.None);
+
+        bool isWin = true;
+        foreach (var enemy in allEnemies)
+        {
+            // "生きていて" かつ "HPが0より大きい" 敵がいれば、まだ勝利ではない
+            // (Dieコルーチン中はまだGameObjectはActiveだが、HPは0以下になっているはず)
+            if (enemy.gameObject.activeSelf && enemy.CurrentHP > 0) // ※CurrentHPプロパティが必要
+            {
+                isWin = false;
+                break;
+            }
+        }
+
+        if (isWin)
+        {
+            StartCoroutine(VictorySequence());
+        }
+    }
+
+    // --- 【追加】勝利演出コルーチン ---
+    private IEnumerator VictorySequence()
+    {
+        currentState = BattleState.Won;
+        Debug.Log("VICTORY! 全ての敵を倒しました！");
+
+        // 演出待ち (ファンファーレなど)
+        yield return new WaitForSeconds(2.0f);
+
+        // TODO: ここで報酬画面 (Reward UI) を開く
+        Debug.Log("報酬画面へ移行します...");
     }
 }

@@ -20,6 +20,8 @@ public class EnemyController : MonoBehaviour, IPointerClickHandler
     private BattleManager battleManager;
     private PlayerManager playerManager; // 攻撃対象として必要
 
+    public int CurrentHP  => currentHP;
+
     private void Start()
     {
         battleManager = FindFirstObjectByType<BattleManager>();
@@ -161,14 +163,27 @@ public class EnemyController : MonoBehaviour, IPointerClickHandler
     }
 
     // --- 【変更】こちらも IEnumerator に変更 ---
-    private IEnumerator Die()
+private IEnumerator Die()
     {
         Debug.Log($"{enemyData.EnemyName} は倒れた...");
-
-        // 【ポイント】死亡演出（フェードアウトや爆発エフェクト）
-        // この時間が終わるまで、BattleManagerは次の処理に行かない
+        
+        // 死亡演出待ち
         yield return new WaitForSeconds(1.0f);
 
+        // 見た目を消す (まだDestroyはしない方が無難)
+        // gameObject.SetActive(false); 
+        // ↑ これを呼ぶとコルーチンが止まる可能性があるので、
+        // 判定が終わってから消すか、透明にするだけにする等の工夫が必要ですが、
+        // 今回は「判定の直前」なのでログだけ出してSetActive(false)します。
+
+        // ★ここで勝利判定を依頼する
+        // (自分はHP0になっているので、CheckVictoryConditionでは「死体」としてカウントされる)
+        if (battleManager != null)
+        {
+            battleManager.CheckVictoryCondition();
+        }
+
+        // 最後に自分を消す
         gameObject.SetActive(false);
     }
 

@@ -14,6 +14,7 @@ public class DeckManager : MonoBehaviour
     [SerializeField] private List<CardDisplay> currentHand = new List<CardDisplay>(); // 手札 (表示オブジェクトを管理)
     [SerializeField] private List<CardData> discardPile = new List<CardData>(); // 捨て札
 
+    public event System.Action<CardDisplay> OnCardPlayed; // カードがプレイされたときのイベント（BattleManagerで購読するため）
     private void Start()
     {
         // ゲーム開始時のセットアップフロー
@@ -86,12 +87,23 @@ public class DeckManager : MonoBehaviour
             GameObject cardObj = Instantiate(cardPrefab, handArea);
             CardDisplay display = cardObj.GetComponent<CardDisplay>();
             
+            
             if (display != null)
             {
                 display.Setup(drawnData);
                 currentHand.Add(display); // 手札リストに追加（後で捨てるときに使う）
+                // カードがクリックされたときのイベントを購読
+                display.OnCardClicked += HandleCardPlayed;
+
             }
+
         }
+    }
+
+    private void HandleCardPlayed(CardDisplay display)
+    {
+        // BattleManagerに「このカード (display) がプレイされたよ」と報告
+        OnCardPlayed?.Invoke(display);
     }
 
     /// <summary>
@@ -118,6 +130,7 @@ public class DeckManager : MonoBehaviour
         {
             // データだけ捨て札リストに移す
             discardPile.Add(cardDisplay.CardData);
+            cardDisplay.OnCardClicked -= HandleCardPlayed; // イベントの購読解除
             
             // 画面上のオブジェクトは破壊する
             Destroy(cardDisplay.gameObject);

@@ -15,6 +15,8 @@ public class CardDisplay : MonoBehaviour,IPointerClickHandler
     // 外部からこのカードが何のデータか参照するためのプロパティ
     public CardData CardData { get; private set; }
 
+    public event System.Action<CardDisplay> OnCardClicked; // カードがクリックされたときのイベント（BattleManagerで購読するため）
+
 
     /// <summary>
     /// データを注入して表示を更新するメインメソッド
@@ -49,31 +51,22 @@ public class CardDisplay : MonoBehaviour,IPointerClickHandler
         }
     }
 
-private BattleManager battleManager;
     private void Start()
     {
-        try 
-        {
-            battleManager = FindFirstObjectByType<BattleManager>();
-        }
-        catch
-        {
-            Debug.LogError("CardDisplay: BattleManagerが見つかりません！");
-        }
+    
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
         // BattleManagerに「このカード (this) が押されたよ」と報告
-        if (battleManager != null)
+// 【追加】左クリック以外（右クリック、中クリック）なら処理を中断する
+        if (eventData.button != PointerEventData.InputButton.Left)
         {
-            battleManager.OnCardClicked(this);
-            Debug.Log("CardDisplay: カードがクリックされました.");
+            Debug.Log($"CardDisplay: {eventData.button} は無視されました。");
+            return;
         }
-        else
-        {
-            Debug.LogError("CardDisplay: BattleManagerがセットされていません！");
-        }
+        OnCardClicked?.Invoke(this);
+        
     }
 
 }
